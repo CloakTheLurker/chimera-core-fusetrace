@@ -1,6 +1,6 @@
 # Building and testing
 
-This builds `fuse.chimeraCore` from source and runs its tests. It has been
+This builds `fusetrace.chimeraCore` from source and runs its tests. It has been
 done on Ubuntu 24.04 with GCC 14; the native build has also been made with
 GCC 13, which is what a CI runner has, and runs the same.
 
@@ -115,9 +115,24 @@ failed. A skipped test is not a pass. Without `CHIMERA_ROOT` the four
 - `settings:refused` - what cannot be run is refused with a reason.
 - `roms:built-in` - the built-in ROMs are Fuse's files, and a file of the
   same name lying beside a machine does not replace one.
+- `trace:available`, `trace:lines`, `trace:determinism`,
+  `trace:overflow` - the trace exports answer and stay empty while off;
+  two traced frames are PC, bytes, instruction and registers, starting
+  at the interrupt handler's `PUSH AF`; tracing changes nothing the
+  machine ends with; and 20 frames traced with no drain fill the buffer
+  and say so.
+- `registers:write` - PC set to 0 while the tape's program runs
+  restarts the machine.
+- `watch:accesses`, `watch:full`, `watch:load` - write, read and exec
+  watches fire (exec hits equalling the traced instructions), a
+  replaced write changes the screen, the 65th watch is refused, and
+  watches and tracing survive a state loaded before every frame.
 - `game:manic-miner` - the game loaded and played.
 - `frontend:picture`, `frontend:states`, `frontend:movie`,
-  `frontend:firmware` - the package in Chimera's headless runner.
+  `frontend:firmware`, `frontend:turbo-states` - the package in Chimera's
+  headless runner; the last is Chimera's check that states a Turbo seek
+  stores (frames run without drawing) are the same bytes as states stored
+  drawn.
 
 The window test loads the package in Chimera's own window, on a virtual
 display with nobody at it, and asks three things: that the tape's memory
@@ -137,7 +152,7 @@ CHIMERA_CORES_DIR=<chimera>/build/Cores <chimera>/build/meson-linux/source/ui/te
 ```sh
 build/meson-native/run-native <program or -> <a new folder> --roms <ROMs> --frames 600 --every 60 --ppm out.ppm
 build/meson-native/run-wbx build/meson-guest/core.wbx <program or -> --roms <ROMs> --frames 600 --every 60 --ppm out.ppm
-<chimera>/build/meson-linux/chimera-run <chimera>/build/Cores/fuse.chimeraCore <program> <movie>
+<chimera>/build/meson-linux/chimera-run <chimera>/build/Cores/fusetrace.chimeraCore <program> <movie>
 ```
 
 The two runners take the same options (`waterbox/gate-harness.h` lists
@@ -148,6 +163,17 @@ the frame, where the processor is in the frame, whether the tape is moving,
 the frames in which the program looked at the keyboard, the sound and
 memory digests, the picture's size and digest, and a digest of every
 picture so far.
+
+For the trace and the watches: `--trace-out FILE` traces (from
+`--trace-from`, for `--trace-frames`, held undrained with
+`--trace-hold`), drained every frame as the engine drains it;
+`--dump-registers` prints the registers and their roles at the end and
+`--set-register INDEX:VALUE[:FRAME]` writes one; `--memcb-scopes` lists
+the watch scopes; `--memwatch KIND:SCOPE:ADDR[:FRAME]` (and
+`--memwatch-remove`, and `--memwatch-fill KIND:SCOPE:COUNT[:BASE]` for
+the table-full refusal) watches memory with hits counted and printed at
+the end, and `--memreplace KIND:SCOPE:ADDR:VALUE` answers a matching
+hit with another byte.
 
 `chimera-run` plays a movie: to run frames with no buttons, give it an
 empty file as the movie and `--frames N --record <file>`. Without `--record`

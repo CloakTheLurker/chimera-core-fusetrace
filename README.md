@@ -1,12 +1,22 @@
-# chimera-core-fuse
+# chimera-core-fusetrace
 
 A ZX Spectrum core for [Chimera](https://github.com/ToolAssisted-run/chimera),
 the frontend for tool-assisted speedruns. It is built on
 [Fuse](https://fuse-emulator.sourceforge.net/), the Free Unix Spectrum
-Emulator, and produces one file, `fuse.chimeraCore`, that goes in Chimera's
+Emulator, and produces one file, `fusetrace.chimeraCore`, that goes in Chimera's
 `cores` folder. Chimera already has a Spectrum in its ares core, which ares
 itself calls experimental; this is a second one, with more machines and more
 file formats.
+
+This is an unofficial fork of
+[ToolAssisted-run/chimera-core-fuse](https://github.com/ToolAssisted-run/chimera-core-fuse),
+at its commit 28d9f01, adding the debugging tooling Chimera's MCP server
+and Trace Logger use: a CPU trace (`trace_cpu`), memory watches that say
+which instruction made each access (`trace_memory`), and the Z80's
+registers with their roles. Everything else - the machines, the file
+formats, the tests - is that core's, unchanged in intent; the changes
+are listed in [docs/PLAN.md](docs/PLAN.md) under "The trace, the watches
+and the registers".
 
 ## Status
 
@@ -68,6 +78,14 @@ play back with another.
 RAM Watch and RAM Search see the machine's memory two ways: "System Bus" is
 the 64 KiB the processor sees, at the addresses a game uses; "RAM" is every
 page of memory the machine has.
+
+For debugging a program there is a CPU trace (one line an instruction:
+where it ran, its bytes and what it is, with the registers beside it),
+the Z80's registers in the debugger's register box (PC, SP and the flags
+by those names), and memory watches on the System Bus: watch an address
+for the instructions that run there, the reads and the writes, and a
+watch says which instruction made each access. That is the MCP server's
+`trace_cpu` and `trace_memory`.
 
 ## Building and testing
 

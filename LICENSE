@@ -39,7 +39,7 @@ pinned in extern/fuse and extern/libspectrum. zlib (extern/zlib) is under
 the zlib licence. Fuse contains Blip_Buffer and the SNES NTSC filter by Shay
 Green, under the GNU Lesser General Public License version 2.1 or later.
 
-The program in the built package, fuse.chimeraCore, is therefore under the
+The program in the built package, fusetrace.chimeraCore, is therefore under the
 GNU General Public License version 2 or later. waterbox/package-licenses.json
 lists every component with its licence and where its source is, and the
 built package carries their licence texts.
