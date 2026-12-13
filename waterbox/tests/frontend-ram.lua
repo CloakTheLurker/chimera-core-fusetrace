@@ -50,7 +50,7 @@ meta.metaPath = job.meta
 -- the body runs under xpcall: an error in it ends the run with a report
 -- instead of leaving the window waiting
 local function body()
-	if emu.getcorename() ~= "Fuse" then
+	if emu.getcorename() ~= "FuseTrace" then
 		finish("ERROR", "wrong core: " .. tostring(emu.getcorename()))
 	end
 

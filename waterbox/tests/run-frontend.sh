@@ -34,7 +34,7 @@ done
 chimera_root="$(cd "$chimera_root" && pwd)"
 
 chimera_exe="$chimera_root/build/meson-linux/source/ui/chimera"
-package="$chimera_root/build/Cores/fuse.chimeraCore"
+package="$chimera_root/build/Cores/fusetrace.chimeraCore"
 rn="$root/build/meson-native/run-native"
 fuse="$root/extern/fuse"
 [ -x "$chimera_exe" ] || { echo "Chimera's window is not built: $chimera_exe" >&2; exit 1; }
