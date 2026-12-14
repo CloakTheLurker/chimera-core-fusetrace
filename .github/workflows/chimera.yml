@@ -17,10 +17,17 @@ name: chimera waterbox core
 # are run where the ROMs and the game are: docs/BUILDING.md.
 
 on:
+  # Documentation-only changes do not need the build and tests.
   pull_request:
     branches: [ "main" ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   push:
     branches: [ "main" ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   workflow_dispatch:
   schedule:
     # 05:25 UTC. A nightly is published only when main moved since the last
