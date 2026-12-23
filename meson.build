@@ -152,7 +152,8 @@ unittests = static_library('unittests', files(fu / 'unittests/unittests.c'),
   include_directories: fuse_inc, c_args: fuse_args)
 fuse_libs = [null_ui, scalers16, scalers32, unittests, libspectrum, zlib]
 
-link_wrap = ['-Wl,--wrap=keyboard_read']
+link_wrap = ['-Wl,--wrap=keyboard_read', '-Wl,--wrap=readport',
+             '-Wl,--wrap=joystick_kempston_read', '-Wl,--wrap=joystick_timex_read']
 
 if meson.is_cross_build()
   # ---- the guest: core.wbx --------------------------------------------------

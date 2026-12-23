@@ -71,8 +71,10 @@ static const joystick_button kJoy[5] = {
 static char g_loadError[640];
 static int g_inited;
 /* The keyboard half-rows read in the frame being run, bit i for row i
- * (porth bit i clear selects row i): what InputWasRead counts. */
+ * (porth bit i clear selects row i), and whether a joystick port was
+ * read in it: what InputWasRead counts. */
 static uint8_t g_inputRows;
+static int g_joyRead;
 static uint8_t g_setButtons[BTN_COUNT];
 static uint8_t g_held[BTN_COUNT];
 static uint64_t g_frames;
@@ -93,6 +95,41 @@ libspectrum_byte __wrap_keyboard_read(libspectrum_byte porth)
 {
 	g_inputRows |= (uint8_t)~porth;
 	return __real_keyboard_read(porth);
+}
+
+/* A joystick poll is one read of its port - Kempston at 1F, Fuller at
+ * 7F, Timex at its SCLD ports - and returns every button at once, so
+ * one read is a scan here. Sinclair and cursor joysticks are keys and
+ * are counted above. A program that reads only a joystick was
+ * previously never counted as having asked for input at all (CROSS
+ * LIB's joystick games poll Kempston exactly this way), so polls are
+ * counted where they happen: the build wraps readport, which every IN
+ * instruction calls, and the Timex read, which the TC2068's AY port
+ * code calls directly. (The Kempston and Fuller reads themselves are
+ * reached through the peripheral table's own pointers inside
+ * joystick.c, which --wrap cannot redirect; the Pentagon machine
+ * calls the Kempston read directly, hence its wrap too.) Counting by
+ * port, not by which interface the settings say is plugged in - a
+ * snapshot load clears those, and a read of 1F or 7F is a poll either
+ * way. */
+libspectrum_byte __real_joystick_kempston_read(libspectrum_word port, libspectrum_byte *attached);
+libspectrum_byte __wrap_joystick_kempston_read(libspectrum_word port, libspectrum_byte *attached)
+{
+	g_joyRead = 1;
+	return __real_joystick_kempston_read(port, attached);
+}
+libspectrum_byte __real_joystick_timex_read(libspectrum_word port, libspectrum_byte which);
+libspectrum_byte __wrap_joystick_timex_read(libspectrum_word port, libspectrum_byte which)
+{
+	g_joyRead = 1;
+	return __real_joystick_timex_read(port, which);
+}
+libspectrum_byte __real_readport(libspectrum_word port);
+libspectrum_byte __wrap_readport(libspectrum_word port)
+{
+	if ((port & 0xff) == 0x1f || (port & 0xff) == 0x7f)
+		g_joyRead = 1;
+	return __real_readport(port);
 }
 
 /* Fuse uses the C library's rand() in two places (a disc drive's speed and
@@ -278,6 +315,7 @@ ECL_EXPORT void FrameAdvance(uint64_t packed)
 	memcpy(g_held, now, sizeof g_held);
 
 	g_inputRows = 0;
+	g_joyRead = 0;
 	chimera_audio_pairs = 0;
 	chimera_frame_done = 0;
 	/* Fuse's own loop (fuse.c main), until its display says a frame is done */
@@ -299,13 +337,14 @@ ECL_EXPORT int GetAudioSampleCount(void) { return chimera_audio_pairs; }
 ECL_EXPORT int GetVsyncNumerator(void) { return g_vsyncNum; }
 ECL_EXPORT int GetVsyncDenominator(void) { return g_vsyncDen; }
 
-/* a scan, above: at least two half-rows read in the frame */
+/* a keyboard scan, above: at least two half-rows read in the frame;
+ * or a joystick poll, one read anywhere in it */
 ECL_EXPORT int InputWasRead(void)
 {
 	int rows = 0;
 	for (uint8_t m = g_inputRows; m; m &= (uint8_t)(m - 1))
 		rows++;
-	return rows >= 2;
+	return rows >= 2 || g_joyRead;
 }
 
 /* The machine's memory for RAM tools: every page of RAM Fuse keeps, 16 KiB

@@ -125,15 +125,18 @@ as little of that as it can.
   it from the clock. The C library's generator is another one in another C
   library. The build renames `rand` and `srand` for Fuse's sources to the
   core's own generator, which is seeded by nobody.
-- **The keyboard was looked at.** Fuse reads the keyboard through one
-  function, `keyboard_read`; the link wraps it (`-Wl,--wrap`). What
-  counts is a scan - a poll reading at least two half-rows - not any
-  port read: tape loading and beam-timing loops read the one half-row
-  at FEFE over and over without asking what is pressed, and their
-  frames are lag frames. Polls that ask read several half-rows (CROSS
-  LIB and z88dk scans all eight; a QAOP-style poll reads its keys'
-  rows). A program that reads only a Kempston joystick is not noticed:
-  that port's function is private to its file.
+- **Input was read.** Fuse reads the keyboard through one function,
+  `keyboard_read`, and a joystick through `joystick_kempston_read`,
+  `joystick_fuller_read` and `joystick_timex_read`; the link wraps all
+  four (`-Wl,--wrap`). What counts is a poll: for the keyboard, a scan
+  reading at least two half-rows - not any port read, since tape
+  loading and beam-timing loops read the one half-row at FEFE over and
+  over without asking what is pressed, and their frames are lag
+  frames. Polls that ask read several half-rows (CROSS LIB and z88dk
+  scans all eight; a QAOP-style poll reads its keys' rows). For a
+  joystick one read of its port is the whole poll, Kempston at 1F and
+  Fuller at 7F returning every button at once; Sinclair and cursor
+  joysticks are keys and count as keyboard polls.
 - **Memory for tools**: the bus "System Bus", 64 KiB as the processor sees
   them, and the domain "RAM", every page Fuse keeps (1 MiB).
 
@@ -371,8 +374,6 @@ pass on two empty outputs; it now says so).
   firmware list either.
 - A project with more than one file (a tape and a disc, a game on several
   discs), and changing the tape or disc while the machine runs.
-- A program that reads only a Kempston joystick is not counted as having
-  asked for input.
 - Fuse's own recorded input files (`.rzx`) are not played.
 - Nobody has played anything in Chimera's window by hand.
 - No executed-cycles total is exported (see "The trace, the watches

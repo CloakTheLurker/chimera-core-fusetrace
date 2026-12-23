@@ -302,25 +302,35 @@ else
 	report "input:tape-and-reset" FAIL "$why"
 fi
 
-# A lag frame is a frame with no keyboard scan. Two tiny snapshot
-# programs (tests/make-scan-snapshots.py, interrupts off so no machine
-# scan interferes): one reads only the first half-row (FEFE) in a tight
-# loop - the read a tape load or a beam-timing loop makes without ever
-# asking what is pressed - and one scans all eight half-rows, as CROSS
-# LIB and z88dk key routines do. The first must count no frame as
-# looked-at, the second every frame.
-python3 "$here/tests/make-scan-snapshots.py" "$work/scan-single.sna" "$work/scan-all.sna"
+# A lag frame is a frame with no keyboard scan. Tiny snapshot programs
+# (tests/make-scan-snapshots.py, interrupts off so no machine scan
+# interferes): one reads only the first half-row (FEFE) in a tight loop -
+# the read a tape load or a beam-timing loop makes without ever asking
+# what is pressed; one scans all eight half-rows, as CROSS LIB and z88dk
+# key routines do; and one each polls only a Kempston (1F) or a Fuller
+# (7F) joystick port, as CROSS LIB joystick games do - one read is the
+# whole poll there. The first must count no frame as looked-at, the
+# other three every frame.
+python3 "$here/tests/make-scan-snapshots.py" "$work/scan-single.sna" "$work/scan-all.sna" "$work/scan-kemp.sna" "$work/scan-fuller.sna"
 nat scan-one-n "$work/scan-single.sna" --set machine=48 --frames 120
 box scan-one-s "$work/scan-single.sna" --set machine=48 --frames 120
 nat scan-all-n "$work/scan-all.sna" --set machine=48 --frames 120
 box scan-all-s "$work/scan-all.sna" --set machine=48 --frames 120
+nat scan-kemp-n "$work/scan-kemp.sna" --set machine=48 --frames 120
+box scan-kemp-s "$work/scan-kemp.sna" --set machine=48 --frames 120
+nat scan-fuller-n "$work/scan-fuller.sna" --set machine=48 --set joystick_1=fuller --frames 120
+box scan-fuller-s "$work/scan-fuller.sna" --set machine=48 --set joystick_1=fuller --frames 120
 why=""
 cmp -s "$work/scan-one-n.out" "$work/scan-one-s.out" || why="$why native and sandbox differ (one half-row);"
 cmp -s "$work/scan-all-n.out" "$work/scan-all-s.out" || why="$why native and sandbox differ (all half-rows);"
+cmp -s "$work/scan-kemp-n.out" "$work/scan-kemp-s.out" || why="$why native and sandbox differ (Kempston);"
+cmp -s "$work/scan-fuller-n.out" "$work/scan-fuller-s.out" || why="$why native and sandbox differ (Fuller);"
 [ "$(field "$work/scan-one-n.out" inputFrames)" = 0 ] || why="$why reading one half-row counted as looking at the keyboard ($(field "$work/scan-one-n.out" inputFrames) of 120);"
 [ "$(field "$work/scan-all-n.out" inputFrames)" = 120 ] || why="$why scanning all eight did not count ($(field "$work/scan-all-n.out" inputFrames) of 120);"
+[ "$(field "$work/scan-kemp-n.out" inputFrames)" = 120 ] || why="$why polling a Kempston port did not count ($(field "$work/scan-kemp-n.out" inputFrames) of 120);"
+[ "$(field "$work/scan-fuller-n.out" inputFrames)" = 120 ] || why="$why polling a Fuller port did not count ($(field "$work/scan-fuller-n.out" inputFrames) of 120);"
 if [ -z "$why" ]; then
-	report "input:scan" PASS "a program reading only the FEFE half-row is a lag frame every frame (0 of 120 looked at), and one scanning all eight half-rows is looked at every frame (120 of 120), the same natively and in the sandbox"
+	report "input:scan" PASS "a program reading only the FEFE half-row is a lag frame every frame (0 of 120 looked at), and ones scanning all eight half-rows or polling a Kempston or Fuller joystick port are looked at every frame (120 of 120), the same natively and in the sandbox"
 else
 	report "input:scan" FAIL "$why"
 fi
