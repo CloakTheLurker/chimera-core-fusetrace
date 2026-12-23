@@ -126,10 +126,14 @@ as little of that as it can.
   library. The build renames `rand` and `srand` for Fuse's sources to the
   core's own generator, which is seeded by nobody.
 - **The keyboard was looked at.** Fuse reads the keyboard through one
-  function, `keyboard_read`; the link wraps it (`-Wl,--wrap`), and a frame
-  in which it was called is a frame in which the program asked for input.
-  A program that reads only a Kempston joystick is not noticed: that
-  port's function is private to its file.
+  function, `keyboard_read`; the link wraps it (`-Wl,--wrap`). What
+  counts is a scan - a poll reading at least two half-rows - not any
+  port read: tape loading and beam-timing loops read the one half-row
+  at FEFE over and over without asking what is pressed, and their
+  frames are lag frames. Polls that ask read several half-rows (CROSS
+  LIB and z88dk scans all eight; a QAOP-style poll reads its keys'
+  rows). A program that reads only a Kempston joystick is not noticed:
+  that port's function is private to its file.
 - **Memory for tools**: the bus "System Bus", 64 KiB as the processor sees
   them, and the domain "RAM", every page Fuse keeps (1 MiB).
 

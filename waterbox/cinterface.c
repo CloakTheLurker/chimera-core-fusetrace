@@ -70,7 +70,9 @@ static const joystick_button kJoy[5] = {
 
 static char g_loadError[640];
 static int g_inited;
-static int g_inputRead;
+/* The keyboard half-rows read in the frame being run, bit i for row i
+ * (porth bit i clear selects row i): what InputWasRead counts. */
+static uint8_t g_inputRows;
 static uint8_t g_setButtons[BTN_COUNT];
 static uint8_t g_held[BTN_COUNT];
 static uint64_t g_frames;
@@ -78,11 +80,18 @@ static int g_vsyncNum = 50, g_vsyncDen = 1;
 
 /* Fuse reads the keyboard through this one function; the build wraps it
  * (-Wl,--wrap) so that a frame in which the program looked at the keys is
- * known from one in which it did not. */
+ * known from one in which it did not. What counts as looking is a scan -
+ * a poll that reads at least two half-rows - not any port read: loading a
+ * tape and timing a beam read the one half-row at FEFE over and over
+ * without ever asking what is pressed, and a program doing only that in
+ * a frame has not read its input there, so the frame is a lag frame.
+ * Polls that ask about keys read several half-rows: CROSS LIB and z88dk
+ * scans read all eight, a QAOP-style poll reads its keys' rows. Bits of
+ * porth clear select rows, as keyboard_read itself decodes them. */
 libspectrum_byte __real_keyboard_read(libspectrum_byte porth);
 libspectrum_byte __wrap_keyboard_read(libspectrum_byte porth)
 {
-	g_inputRead = 1;
+	g_inputRows |= (uint8_t)~porth;
 	return __real_keyboard_read(porth);
 }
 
@@ -268,7 +277,7 @@ ECL_EXPORT void FrameAdvance(uint64_t packed)
 	}
 	memcpy(g_held, now, sizeof g_held);
 
-	g_inputRead = 0;
+	g_inputRows = 0;
 	chimera_audio_pairs = 0;
 	chimera_frame_done = 0;
 	/* Fuse's own loop (fuse.c main), until its display says a frame is done */
@@ -290,7 +299,14 @@ ECL_EXPORT int GetAudioSampleCount(void) { return chimera_audio_pairs; }
 ECL_EXPORT int GetVsyncNumerator(void) { return g_vsyncNum; }
 ECL_EXPORT int GetVsyncDenominator(void) { return g_vsyncDen; }
 
-ECL_EXPORT int InputWasRead(void) { return g_inputRead; }
+/* a scan, above: at least two half-rows read in the frame */
+ECL_EXPORT int InputWasRead(void)
+{
+	int rows = 0;
+	for (uint8_t m = g_inputRows; m; m &= (uint8_t)(m - 1))
+		rows++;
+	return rows >= 2;
+}
 
 /* The machine's memory for RAM tools: every page of RAM Fuse keeps, 16 KiB
  * each, in the order of the page numbers. A 48K Spectrum uses pages 5, 2

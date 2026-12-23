@@ -110,6 +110,10 @@ failed. A skipped test is not a pass. Without `CHIMERA_ROOT` the four
   fast and as a real tape plays, and both end with the same screen.
 - `input:buttons`, `input:tape-and-reset` - keys, a Kempston and a Sinclair
   joystick, the tape's Play and Stop, and Reset.
+- `input:scan` - a lag frame is a frame with no keyboard scan: a program
+  reading only the FEFE half-row counts as never looking, one scanning
+  all eight half-rows as looking every frame
+  (`tests/make-scan-snapshots.py`).
 - `snapshot:load` - a snapshot Fuse wrote starts as the machine and with
   the screen it was taken of.
 - `settings:refused` - what cannot be run is refused with a reason.

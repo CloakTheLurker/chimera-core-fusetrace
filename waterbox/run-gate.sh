@@ -302,6 +302,29 @@ else
 	report "input:tape-and-reset" FAIL "$why"
 fi
 
+# A lag frame is a frame with no keyboard scan. Two tiny snapshot
+# programs (tests/make-scan-snapshots.py, interrupts off so no machine
+# scan interferes): one reads only the first half-row (FEFE) in a tight
+# loop - the read a tape load or a beam-timing loop makes without ever
+# asking what is pressed - and one scans all eight half-rows, as CROSS
+# LIB and z88dk key routines do. The first must count no frame as
+# looked-at, the second every frame.
+python3 "$here/tests/make-scan-snapshots.py" "$work/scan-single.sna" "$work/scan-all.sna"
+nat scan-one-n "$work/scan-single.sna" --set machine=48 --frames 120
+box scan-one-s "$work/scan-single.sna" --set machine=48 --frames 120
+nat scan-all-n "$work/scan-all.sna" --set machine=48 --frames 120
+box scan-all-s "$work/scan-all.sna" --set machine=48 --frames 120
+why=""
+cmp -s "$work/scan-one-n.out" "$work/scan-one-s.out" || why="$why native and sandbox differ (one half-row);"
+cmp -s "$work/scan-all-n.out" "$work/scan-all-s.out" || why="$why native and sandbox differ (all half-rows);"
+[ "$(field "$work/scan-one-n.out" inputFrames)" = 0 ] || why="$why reading one half-row counted as looking at the keyboard ($(field "$work/scan-one-n.out" inputFrames) of 120);"
+[ "$(field "$work/scan-all-n.out" inputFrames)" = 120 ] || why="$why scanning all eight did not count ($(field "$work/scan-all-n.out" inputFrames) of 120);"
+if [ -z "$why" ]; then
+	report "input:scan" PASS "a program reading only the FEFE half-row is a lag frame every frame (0 of 120 looked at), and one scanning all eight half-rows is looked at every frame (120 of 120), the same natively and in the sandbox"
+else
+	report "input:scan" FAIL "$why"
+fi
+
 # Saved by one process half way and loaded by another, a run ends where the
 # unbroken run ends: the tape's program, with a key held across the save.
 box so-whole "$tape" --set machine=se --frames 600 --every 60 --press "280:60:$key_q"
