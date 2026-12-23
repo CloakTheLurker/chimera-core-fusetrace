@@ -660,8 +660,8 @@ else
 	fi
 	row="$(grep -m1 '^|' "$work/fe.movie" | tr -d '\r')"
 	held="$(grep -c '[0-9A-Za-z<^$_>#%]' "$work/fe.movie")"
-	if [ "$(printf '%s' "$row" | tr -cd '|' | wc -c)" = 4 ] && [ "${#row}" = 57 ] && [ "$held" -gt 0 ] && cmp -s "$work/keys.movie" "$work/fe.movie"; then
-		report "frontend:movie" PASS "a recorded movie's row has 43 columns for the keyboard, the tape and Reset and 5 for each joystick, and the movie recorded is the movie that was played ($held rows with a button held)"
+	if [ "$(printf '%s' "$row" | tr -cd '|' | wc -c)" = 5 ] && [ "${#row}" = 58 ] && [ "$held" -gt 0 ] && cmp -s "$work/keys.movie" "$work/fe.movie"; then
+		report "frontend:movie" PASS "a recorded movie's row has one segment a controller group - the tape and Reset, 5 for each joystick and the 40 keyboard keys - and the movie recorded is the movie that was played ($held rows with a button held)"
 	else
 		report "frontend:movie" FAIL "a row is [$row] (${#row} characters); $held rows with a button; recorded $(wc -l < "$work/fe.movie") rows of $(wc -l < "$work/keys.movie")"
 	fi

@@ -201,7 +201,14 @@ type `FILE`; the sandbox's C library gives that type no size.
 - **The same key names as the ares core's Spectrum** ("Keyboard Q",
   "Keyboard CAPS SHIFT"), with the same letters in a movie, so that the two
   cores' input logs read alike. Joysticks, Reset and the tape's buttons are
-  this core's own.
+  this core's own. Since 2026-12-23 the keys carry a `P3` prefix
+  ("P3 Keyboard Q") and the groups are named in `playerNames`
+  (1 Joystick 1, 2 Joystick 2, 3 Keyboard, as the ZXPoly core names its
+  keyboard), so TAStudio lists the keyboard as its own controller
+  instead of folding it into the general buttons with Tape Play, Tape
+  Stop and Reset. Order and movie letters are unchanged - the engine
+  reads a button's letter by its name without the player - so movies
+  play the same; saved key bindings follow the new names.
 
 ## What was measured (2026-10-12)
 

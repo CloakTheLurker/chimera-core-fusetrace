@@ -3,10 +3,12 @@
 
   make-movie.py <frames>               the movie as Chimera's engine reads and
                                        writes it: a row a frame; between bars,
-                                       43 columns for the keyboard, the tape's
-                                       Play and Stop and Reset, then 5 for each
-                                       joystick; a button's own letter where it
-                                       is held and a dot where it is not
+                                       one segment a controller group, in
+                                       group order: the tape's Play and Stop
+                                       and Reset, then 5 for each joystick,
+                                       then the 40 keyboard keys; a button's
+                                       own letter where it is held and a dot
+                                       where it is not
   make-movie.py <frames> --as-presses  the same buttons as this repository's
                                        runners take them: --press F:N:MASK ...
 
@@ -20,7 +22,10 @@ import sys
 
 # the letters, in the order the package declares the buttons
 LETTERS = "1234567890QWERTYUIOPASDFGHJKL<^ZXCVBNM$_>#%" + "udlrf" + "udlrf"
-GROUPS = (43, 5, 5)
+# the movie's segments, in group order, as ranges of the declaration
+# order above: group 0 (the tape and Reset), joystick 1, joystick 2,
+# then the keyboard (group 3)
+GROUPS = ((40, 43), (43, 48), (48, 53), (0, 40))
 Q, ZERO, A, M = 10, 9, 20, 37
 JOY1_UP, JOY1_FIRE = 43, 47
 
@@ -39,10 +44,9 @@ def main():
     for row in range(frames):
         held = {button for first, count, button in stretches if first <= row < first + count}
         cells = "".join(LETTERS[i] if i in held else "." for i in range(len(LETTERS)))
-        out, at = "|", 0
-        for width in GROUPS:
-            out += cells[at:at + width] + "|"
-            at += width
+        out = "|"
+        for first, past in GROUPS:
+            out += cells[first:past] + "|"
         print(out)
 
 
