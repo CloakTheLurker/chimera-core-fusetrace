@@ -151,6 +151,12 @@ static int32_t core_memcb_add(int32_t kind, int32_t scope, uint64_t address) { r
 static void core_memcb_remove(int32_t kind, int32_t scope, uint64_t address) { g_MemRemove(kind, scope, address); }
 static int32_t core_memcb_replaceable(void) { return g_MemReplaceable(); }
 static const uint64_t *core_memcb_pc(void) { return (const uint64_t *)(uintptr_t)g_MemPc(); }
+typedef uintptr_t (*disasmfn)(int32_t, int32_t);
+typedef int32_t (*disasm_lenfn)(int32_t, int32_t);
+static disasmfn g_DisasmText;
+static disasm_lenfn g_DisasmLen;
+static const char *core_disasm(int32_t bus, int32_t addr) { return (const char *)(uintptr_t)g_DisasmText(bus, addr); }
+static int32_t core_disasm_len(int32_t bus, int32_t addr) { return g_DisasmLen(bus, addr); }
 
 /* the memory callbacks: the guest calls slot 4 (as the engine hands it
  * over), which lands in this host function and counts the hit */
@@ -281,6 +287,8 @@ int main(int argc, char **argv)
 	g_MemRemove = (memremfn)(uintptr_t)opt_proc("RemoveMemoryWatch");
 	g_MemReplaceable = (i32fn)(uintptr_t)opt_proc("GetMemoryCallbackReplaceable");
 	g_MemPc = (ptrfn)(uintptr_t)opt_proc("GetMemoryCallbackPc");
+	g_DisasmText = (disasmfn)(uintptr_t)opt_proc("Disassemble");
+	g_DisasmLen = (disasm_lenfn)(uintptr_t)opt_proc("GetDisassemblyLength");
 
 	/* on Linux the guest's calling convention is the host's: the exports are
 	 * called as plain functions */
@@ -323,6 +331,8 @@ int main(int argc, char **argv)
 		g_MemReplaceable ? core_memcb_replaceable : NULL,
 		g_memcbAddr ? core_memcb_addr : NULL,
 		g_MemPc ? core_memcb_pc : NULL,
+		g_DisasmText ? core_disasm : NULL,
+		g_DisasmLen ? core_disasm_len : NULL,
 	};
 	const int result = harness_run(&core, &o);
 	fflush(stdout);

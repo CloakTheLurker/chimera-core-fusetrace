@@ -54,6 +54,8 @@
  * --memreplace KIND:SCOPE:ADDR:VALUE
  *                   when a hit matches, answer with VALUE as the access's
  *                   replacement byte. Hits are counted and printed at the end
+ * --disassemble ADDR disassemble bus 0 at ADDR (a number), printed with its
+ *                   length at the end (up to 16)
  */
 #ifndef CHIMERA_FUSE_GATE_HARNESS_H_
 #define CHIMERA_FUSE_GATE_HARNESS_H_
@@ -113,6 +115,8 @@ struct harness_core {
 	 * function itself is handed over there) */
 	uint64_t (*MemcbDispatchAddr)(void);
 	const uint64_t *(*GetMemoryCallbackPc)(void);
+	const char *(*Disassemble)(int32_t, int32_t);
+	int32_t (*GetDisassemblyLength)(int32_t, int32_t);
 };
 
 #define HARNESS_MAX_EVENTS 64
@@ -137,6 +141,8 @@ struct harness_opts {
 	struct harness_memact memact[HARNESS_MAX_MEMACTS];
 	int memreplaces;
 	struct { int kind, scope; uint64_t addr, value; } memreplace[16];
+	int disasms;
+	uint32_t disasm[16];
 };
 
 /* A memory watch kind: exec/read/write or 0/1/2, then *end at the rest. */
@@ -306,6 +312,13 @@ static int harness_parse(int argc, char **argv, int first, struct harness_opts *
 				return 0;
 			}
 			o->memreplace[o->memreplaces++].value = value; /* the spec's last field */
+		}
+		else if (!strcmp(a, "--disassemble")) {
+			if (o->disasms >= 16) {
+				fprintf(stderr, "--disassemble: too many addresses\n");
+				return 0;
+			}
+			o->disasm[o->disasms++] = (uint32_t)strtoul(v, NULL, 0);
 		} else {
 			fprintf(stderr, "no such option: %s\n", a);
 			return 0;
@@ -747,6 +760,11 @@ static int harness_run(const struct harness_core *c, const struct harness_opts *
 			       (long long)c->GetRegisterValue(i));
 		}
 		fflush(stdout);
+	}
+	for (int i = 0; i < o->disasms; i++) {
+		const char *text = c->Disassemble ? c->Disassemble(0, (int32_t)o->disasm[i]) : NULL;
+		const int32_t len = text && c->GetDisassemblyLength ? c->GetDisassemblyLength(0, (int32_t)o->disasm[i]) : -1;
+		printf("disasm bus=0 addr=%04x len=%d text=%s\n", o->disasm[i], (int)len, text ? text : "");
 	}
 	if (o->ppm && !o->ppm_at)
 		harness_ppm(c, o->ppm);

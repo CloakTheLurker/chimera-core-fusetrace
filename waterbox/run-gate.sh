@@ -581,6 +581,25 @@ else
 	report "watch:load" FAIL "$why"
 fi
 
+# disasm:bus - the debugger's disassembly view: the guest disassembles bus
+# 0 at an address, with the instruction's length, as Fuse's own
+# disassembler reads it in the machine as it stands. At the end of the
+# tape's run the ROM at 0000 begins with DI and the interrupt handler
+# at 0038 with PUSH AF; at 4000 whatever the screen holds disassembles
+# some way, the same natively and in the sandbox.
+nat d-bus-n "$tape" $se450 --disassemble 0x0 --disassemble 0x38 --disassemble 0x4000
+box d-bus-s "$tape" $se450 --disassemble 0x0 --disassemble 0x38 --disassemble 0x4000
+why=""
+cmp -s "$work/d-bus-n.out" "$work/d-bus-s.out" || why="$why native and sandbox differ;"
+grep -q "^disasm bus=0 addr=0000 len=1 text=DI$" "$work/d-bus-n.out" || why="$why 0000 is not a 1-byte DI [$(grep '^disasm' "$work/d-bus-n.out" | head -1)];"
+grep -q "^disasm bus=0 addr=0038 len=1 text=PUSH AF$" "$work/d-bus-n.out" || why="$why 0038 is not PUSH AF [$(grep '^disasm' "$work/d-bus-n.out" | sed -n 2p)];"
+grep -q "^disasm bus=0 addr=4000 len=[1-9][0-9]* text=.\+" "$work/d-bus-n.out" || why="$why 4000 gave no instruction;"
+if [ -z "$why" ]; then
+	report "disasm:bus" PASS "the guest disassembles bus 0 on request (0000 DI and 0038 PUSH AF, 1 byte each, 4000 some instruction), the same natively and in the sandbox"
+else
+	report "disasm:bus" FAIL "$why"
+fi
+
 # A game, where there is one: this repository has none and may have none.
 # Manic Miner (Software Projects, 1983) from its tape, on a 48K Spectrum:
 # loaded, ENTER pressed at the title, and Willy walked and jumped for a

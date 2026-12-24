@@ -52,6 +52,8 @@ int32_t AddMemoryWatch(int32_t, int32_t, uint64_t);
 void RemoveMemoryWatch(int32_t, int32_t, uint64_t);
 int32_t GetMemoryCallbackReplaceable(void);
 const uint64_t *GetMemoryCallbackPc(void);
+const char *Disassemble(int32_t, int32_t);
+int32_t GetDisassemblyLength(int32_t, int32_t);
 
 static int write_file(const char *name, const char *text)
 {
@@ -176,7 +178,7 @@ int main(int argc, char **argv)
 		TraceSetEnabled, TraceGetLineCount, TraceGetBuffer, TraceGetUsedBytes, TraceClear, TraceGetOverflow,
 		TraceGetHeader, GetRegisterRoles, GetRegisterCount, GetRegisterName, GetRegisterBits, GetRegisterValue,
 		SetRegisterValue, GetMemoryCallbackScopes, SetMemoryCallback, AddMemoryWatch, RemoveMemoryWatch,
-		GetMemoryCallbackReplaceable, NULL, GetMemoryCallbackPc,
+		GetMemoryCallbackReplaceable, NULL, GetMemoryCallbackPc, Disassemble, GetDisassemblyLength,
 	};
 	const int result = harness_run(&core, &o);
 	fflush(stdout);

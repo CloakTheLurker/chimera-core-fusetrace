@@ -127,6 +127,8 @@ failed. A skipped test is not a pass. Without `CHIMERA_ROOT` the four
   and say so.
 - `registers:write` - PC set to 0 while the tape's program runs
   restarts the machine.
+- `disasm:bus` - the guest disassembles bus 0 at an address on request,
+  for the debugger's disassembly view.
 - `watch:accesses`, `watch:full`, `watch:load` - write, read and exec
   watches fire (exec hits equalling the traced instructions), a
   replaced write changes the screen, the 65th watch is refused, and
@@ -177,7 +179,8 @@ the watch scopes; `--memwatch KIND:SCOPE:ADDR[:FRAME]` (and
 `--memwatch-remove`, and `--memwatch-fill KIND:SCOPE:COUNT[:BASE]` for
 the table-full refusal) watches memory with hits counted and printed at
 the end, and `--memreplace KIND:SCOPE:ADDR:VALUE` answers a matching
-hit with another byte.
+hit with another byte. `--disassemble ADDR` prints the guest's
+disassembly of bus 0 at an address, with its length, at the end.
 
 `chimera-run` plays a movie: to run frames with no buttons, give it an
 empty file as the movie and `--frames N --record <file>`. Without `--record`

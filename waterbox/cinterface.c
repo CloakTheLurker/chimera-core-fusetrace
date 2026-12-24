@@ -687,6 +687,29 @@ ECL_EXPORT void SetRegisterValue(int32_t i, int64_t value)
 }
 ECL_EXPORT const char *GetRegisterRoles(void) { return "pc PC\nsp SP\nflags F\n"; }
 
+/* The disassembly the debugger's view shows: Fuse's own disassembler at
+ * an address of the System Bus, the same text and length the trace
+ * makes at that address. Asked between frames, so the paging is the
+ * machine's as it stands; the text buffer is invisible, an answer to a
+ * tool being in no savestate. Bus 0 only: the one bus there is. */
+ECL_EXPORT const char *Disassemble(int32_t bus, int32_t addr)
+{
+	ECL_INVISIBLE static char text[64];
+	size_t length = 1;
+	if (bus != 0 || !g_inited)
+		return NULL;
+	debugger_disassemble(text, sizeof text, &length, (libspectrum_word)addr);
+	return text;
+}
+ECL_EXPORT int32_t GetDisassemblyLength(int32_t bus, int32_t addr)
+{
+	size_t length = 0;
+	if (bus != 0 || !g_inited)
+		return -1;
+	debugger_disassemble(NULL, 0, &length, (libspectrum_word)addr);
+	return (int32_t)length;
+}
+
 /* For the tests: Fuse's own unit tests, run on the machine as it stands
  * (they switch through every machine, so they need every ROM, and they
  * write scratch files: the native runner's business). The number that

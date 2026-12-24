@@ -298,7 +298,10 @@ there; the core now feeds it.
   the machine nor its timing:
   `PC:0038 OP:F5 PUSH AF` then a tab, then `AF:.. BC:.. DE:.. HL:..
   IX:.. IY:.. SP:..`. The header says so. On overflow lines stop and
-  the flag is set; what fit is still drained.
+  the flag is set; what fit is still drained. The same disassembly,
+  asked at any address of the System Bus, fills the debugger's
+  disassembly view (`Disassemble` and `GetDisassemblyLength` on bus
+  0; the gate leg is `disasm:bus`).
 - **The registers** are the eight 8-bit registers and their shadows,
   IX, IY, SP, PC, I and R (22), writable as Fuse's debugger writes
   them, with roles `pc PC`, `sp SP`, `flags F`. There is no
